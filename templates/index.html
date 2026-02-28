@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>ML Risk-Aware Portfolio Demo</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      margin: 0;
+      padding: 0;
+      background-color: #f5f5f7;
+      color: #111827;
+    }
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+    h1 {
+      font-size: 24px;
+      margin-bottom: 8px;
+    }
+    h2 {
+      font-size: 20px;
+      margin: 24px 0 8px;
+    }
+    h3 {
+      font-size: 16px;
+      margin: 16px 0 4px;
+    }
+    .card {
+      background-color: #ffffff;
+      border-radius: 12px;
+      padding: 16px 20px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+      margin-top: 16px;
+    }
+    .row {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      margin-bottom: 8px;
+    }
+    label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #6b7280;
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    input[type="number"],
+    input[type="text"] {
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid #d1d5db;
+      font-size: 14px;
+      width: 220px;
+    }
+    input[type="checkbox"] {
+      transform: scale(1.1);
+      margin-right: 6px;
+    }
+    input[type="number"]:focus,
+    input[type="text"]:focus {
+      outline: none;
+      border-color: #2563eb;
+      box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.2);
+    }
+    button {
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: none;
+      background-color: #2563eb;
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+    button.secondary {
+      background-color: #6b7280;
+    }
+    button.ghost {
+      background-color: #e5e7eb;
+      color: #111827;
+    }
+    button:disabled {
+      background-color: #9ca3af;
+      cursor: default;
+    }
+    button:hover:not(:disabled) {
+      background-color: #1d4ed8;
+    }
+    button.ghost:hover:not(:disabled) {
+      background-color: #d1d5db;
+    }
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .metric {
+      background-color: #f9fafb;
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+    .metric-label {
+      font-size: 11px;
+      color: #6b7280;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 4px;
+    }
+    .metric-value {
+      font-size: 15px;
+      font-weight: 600;
+    }
+    .search-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+      margin-bottom: 8px;
+    }
+    .table-wrapper {
+      max-height: 360px;
+      overflow-y: auto;
+      margin-top: 8px;
+      border-radius: 10px;
+      border: 1px solid #e5e7eb;
+      background-color: #ffffff;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      padding: 6px 8px;
+      text-align: left;
+    }
+    th {
+      position: sticky;
+      top: 0;
+      background-color: #f3f4f6;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #6b7280;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    tr:nth-child(even) td {
+      background-color: #f9fafb;
+    }
+    .highlight {
+      background-color: #fefce8 !important;
+    }
+    .small-text {
+      font-size: 12px;
+      color: #6b7280;
+    }
+    .celebrate {
+      margin-top: 16px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: linear-gradient(90deg, #22c55e1a, #22c55e0d);
+      border: 1px solid #22c55e40;
+      font-size: 15px;
+      font-weight: 600;
+      display: none;
+    }
+    .explanation {
+      margin-top: 10px;
+      font-size: 13px;
+      color: #4b5563;
+    }
+    .compare-row {
+      margin-top: 16px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>ML Risk-Aware Portfolio – June 2025 Demo</h1>
+  <p class="small-text">
+    Enter an initial portfolio value and transaction cost, inspect initial allocation (ML-based or randomized view), then run the June 2025 simulation.
+  </p>
+
+  <!-- Controls -->
+  <div class="card">
+    <h2>Simulation Inputs</h2>
+    <div class="row">
+      <div class="field">
+        <label for="initialValue">Initial Portfolio Value ($)</label>
+        <input type="number" id="initialValue" value="1000000" min="10000" step="1000">
+      </div>
+      <div class="field">
+        <label for="transactionCost">Transaction Cost (%)</label>
+        <input type="number" id="transactionCost" value="0.10" min="0" step="0.01">
+        <span class="small-text">e.g. 0.10 = 0.10% per unit turnover</span>
+      </div>
+      <div class="field" style="margin-top: 22px;">
+        <label style="flex-direction: row; align-items: center; text-transform:none; letter-spacing:0;">
+          <input type="checkbox" id="randomizeWeights">
+          <span class="small-text">Randomize initial weights view</span>
+        </label>
+      </div>
+      <div class="field" style="margin-top: 18px;">
+        <button id="btnInit">Load / Refresh Initial Weights</button>
+      </div>
+      <div class="field" style="margin-top: 18px;">
+        <button id="btnSim" class="secondary" disabled>Run Simulation</button>
+      </div>
+    </div>
+    <p class="small-text">
+      Changing the initial value or transaction cost and clicking “Load / Refresh Initial Weights” will clear previous results so you can start a fresh run.
+    </p>
+  </div>
+
+  <!-- Initial Weights -->
+  <div class="card" id="initialSection" style="display:none;">
+    <h2>Initial Allocation View</h2>
+    <p class="small-text" id="initialInfo"></p>
+
+    <div class="search-row">
+      <input type="text" id="searchInput" placeholder="Search by Ticker or Name...">
+      <span class="small-text">Type a ticker (e.g. AAPL) or part of a name.</span>
+    </div>
+
+    <div class="table-wrapper">
+      <table id="weightsTable">
+        <thead>
+        <tr>
+          <th>Ticker</th>
+          <th>Name</th>
+          <th>Weight (%)</th>
+          <th>Capital ($)</th>
+        </tr>
+        </thead>
+        <tbody id="weightsBody">
+        <!-- rows injected by JS -->
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Simulation Results (ML) -->
+  <div class="card" id="resultsSection" style="display:none;">
+    <h2>ML Strategy – Simulation Results (June 2025)</h2>
+    <div class="summary-grid">
+      <div class="metric">
+        <div class="metric-label">Initial Value</div>
+        <div class="metric-value" id="mInitial"></div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Final Net Value</div>
+        <div class="metric-value" id="mNet"></div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Net Return (%)</div>
+        <div class="metric-value" id="mNetRet"></div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Net Return ($)</div>
+        <div class="metric-value" id="mNetProfit"></div>
+      </div>
+    </div>
+
+    <div class="celebrate" id="celebrate"></div>
+
+    <h3 style="margin-top:20px; margin-bottom:4px;">Risk vs Return – ML vs Momentum</h3>
+    <p class="small-text">
+      How much risk does each strategy take to achieve its returns? Lower volatility and drawdown, and higher return per unit risk, mean a calmer and more efficient portfolio.
+    </p>
+    <div class="summary-grid">
+      <div class="metric">
+        <div class="metric-label">ML Volatility (weekly)</div>
+        <div class="metric-value" id="mlVol"></div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Momentum Volatility (weekly)</div>
+        <div class="metric-value" id="momVol"></div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">ML Max Drawdown</div>
+        <div class="metric-value" id="mlDD"></div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Momentum Max Drawdown</div>
+        <div class="metric-value" id="momDD"></div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">ML Return / Risk</div>
+        <div class="metric-value" id="mlRAR"></div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Momentum Return / Risk</div>
+        <div class="metric-value" id="momRAR"></div>
+      </div>
+    </div>
+
+    <h3>Final Allocation – ML Strategy</h3>
+    <p class="small-text">Weights and capital allocation at the end of June 2025 under the ML risk-adjusted strategy.</p>
+    <div class="table-wrapper">
+      <table id="finalTable">
+        <thead>
+        <tr>
+          <th>Ticker</th>
+          <th>Name</th>
+          <th>Final Weight (%)</th>
+          <th>Final Capital ($)</th>
+        </tr>
+        </thead>
+        <tbody id="finalBody">
+        <!-- rows injected by JS -->
+        </tbody>
+      </table>
+    </div>
+
+    <div class="compare-row">
+      <button id="btnCompareMomentum" class="ghost" disabled>Compare against Momentum Strategy</button>
+      <button id="btnCompareEqual" class="ghost" disabled>Compare against Equal-Weight Strategy</button>
+    </div>
+  </div>
+
+  <!-- Momentum Comparison -->
+  <div class="card" id="momentumSection" style="display:none;">
+    <h2>Momentum Strategy – Comparison</h2>
+    <div class="summary-grid">
+      <div class="metric">
+        <div class="metric-label">Initial Value</div>
+        <div class="metric-value" id="momInitial"></div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Final Net Value</div>
+        <div class="metric-value" id="momNet"></div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Net Return (%)</div>
+        <div class="metric-value" id="momNetRet"></div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Net Return ($)</div>
+        <div class="metric-value" id="momNetProfit"></div>
+      </div>
+    </div>
+
+    <div class="celebrate" id="momCelebrate"></div>
+
+    <h3>Final Allocation – Momentum Strategy</h3>
+    <p class="small-text">Weights and capital allocation at the end of June 2025 under the pure momentum strategy.</p>
+    <div class="table-wrapper">
+      <table id="momTable">
+        <thead>
+        <tr>
+          <th>Ticker</th>
+          <th>Name</th>
+          <th>Final Weight (%)</th>
+          <th>Final Capital ($)</th>
+        </tr>
+        </thead>
+        <tbody id="momBody">
+        <!-- rows injected by JS -->
+        </tbody>
+      </table>
+    </div>
+    <div class="explanation" id="momExplain">
+      Momentum, from first principles, simply means: “buy what’s going up.” It allocates more capital to stocks with strong recent price trends and ignores their crash risk.
+      We compare our ML strategy against momentum because momentum is one of the strongest known return factors in equities. When we say our ML strategy performs at par with momentum, we mean it delivers similar returns while also actively controlling downside risk – giving you momentum’s upside without its usual fragility.
+    </div>
+  </div>
+
+  <!-- Equal-Weight Comparison -->
+  <div class="card" id="equalSection" style="display:none;">
+    <h2>Equal-Weight Strategy – Comparison</h2>
+    <div class="summary-grid">
+      <div class="metric">
+        <div class="metric-label">Initial Value</div>
+        <div class="metric-value" id="eqInitial"></div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Final Net Value</div>
+        <div class="metric-value" id="eqNet"></div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Net Return (%)</div>
+        <div class="metric-value" id="eqNetRet"></div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Net Return ($)</div>
+        <div class="metric-value" id="eqNetProfit"></div>
+      </div>
+    </div>
+
+    <div class="celebrate" id="eqCelebrate"></div>
+
+    <h3>Final Allocation – Equal-Weight Strategy</h3>
+    <p class="small-text">Weights and capital allocation at the end of June 2025 under a naive equal-weight portfolio.</p>
+    <div class="table-wrapper">
+      <table id="eqTable">
+        <thead>
+        <tr>
+          <th>Ticker</th>
+          <th>Name</th>
+          <th>Final Weight (%)</th>
+          <th>Final Capital ($)</th>
+        </tr>
+        </thead>
+        <tbody id="eqBody">
+        <!-- rows injected by JS -->
+        </tbody>
+      </table>
+    </div>
+    <div class="explanation" id="eqExplain">
+      An equal-weight strategy gives every stock the same share of capital, ignoring differences in trend or risk. It serves as a neutral baseline:
+      if our ML engine cannot beat equal-weight, it has no practical value.
+      Comparing against equal-weight shows how much value is created simply by reordering capital toward stronger and safer names instead of treating all stocks as identical.
+    </div>
+  </div>
+</div>
+
+<script>
+  let initialWeights = [];
+  let simML = null;
+  let simMomentum = null;
+  let simEqual = null;
+
+  function fmtMoney(x) {
+    return x.toLocaleString(undefined, {maximumFractionDigits: 2});
+  }
+
+  function fmtPct(x) {
+    return x.toFixed(4);
+  }
+
+  function clearResults() {
+    document.getElementById("resultsSection").style.display = "none";
+    document.getElementById("momentumSection").style.display = "none";
+    document.getElementById("equalSection").style.display = "none";
+
+    document.getElementById("finalBody").innerHTML = "";
+    document.getElementById("momBody").innerHTML = "";
+    document.getElementById("eqBody").innerHTML = "";
+
+    document.getElementById("mInitial").textContent = "";
+    document.getElementById("mNet").textContent = "";
+    document.getElementById("mNetRet").textContent = "";
+    document.getElementById("mNetProfit").textContent = "";
+
+    document.getElementById("momInitial").textContent = "";
+    document.getElementById("momNet").textContent = "";
+    document.getElementById("momNetRet").textContent = "";
+    document.getElementById("momNetProfit").textContent = "";
+
+    document.getElementById("eqInitial").textContent = "";
+    document.getElementById("eqNet").textContent = "";
+    document.getElementById("eqNetRet").textContent = "";
+    document.getElementById("eqNetProfit").textContent = "";
+
+    document.getElementById("mlVol").textContent = "";
+    document.getElementById("momVol").textContent = "";
+    document.getElementById("mlDD").textContent = "";
+    document.getElementById("momDD").textContent = "";
+    document.getElementById("mlRAR").textContent = "";
+    document.getElementById("momRAR").textContent = "";
+
+    const cel = document.getElementById("celebrate");
+    cel.textContent = "";
+    cel.style.display = "none";
+
+    const momCel = document.getElementById("momCelebrate");
+    momCel.textContent = "";
+    momCel.style.display = "none";
+
+    const eqCel = document.getElementById("eqCelebrate");
+    eqCel.textContent = "";
+    eqCel.style.display = "none";
+
+    document.getElementById("btnCompareMomentum").disabled = true;
+    document.getElementById("btnCompareEqual").disabled = true;
+
+    simML = null;
+    simMomentum = null;
+    simEqual = null;
+  }
+
+  // Randomize weights for display only (doesn't touch backend logic)
+  function randomizeWeightsView(weights, initialValue) {
+    const n = weights.length;
+    if (n === 0) return weights;
+
+    const randoms = [];
+    let sum = 0;
+    for (let i = 0; i < n; i++) {
+      const r = Math.random();
+      randoms.push(r);
+      sum += r;
+    }
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      const wShare = randoms[i] / sum;
+      const wPct = wShare * 100;
+      const cap = wShare * initialValue;
+      out.push({
+        name: weights[i].name,
+        ticker: weights[i].ticker,
+        weight_pct: parseFloat(wPct.toFixed(4)),
+        capital: parseFloat(cap.toFixed(2))
+      });
+    }
+    return out;
+  }
+
+  function renderWeightsTable(weights) {
+    const tbody = document.getElementById("weightsBody");
+    tbody.innerHTML = "";
+    for (const w of weights) {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${w.ticker}</td>
+        <td>${w.name}</td>
+        <td>${fmtPct(w.weight_pct)}</td>
+        <td>${fmtMoney(w.capital)}</td>
+      `;
+      tbody.appendChild(tr);
+    }
+  }
+
+  // Load Initial Weights
+  document.getElementById("btnInit").addEventListener("click", async () => {
+    const initialValue = parseFloat(document.getElementById("initialValue").value || "0");
+    if (initialValue <= 0) {
+      alert("Please enter a valid initial portfolio value.");
+      return;
+    }
+
+    clearResults();
+    document.getElementById("searchInput").value = "";
+
+    document.getElementById("btnInit").disabled = true;
+    document.getElementById("btnInit").textContent = "Loading...";
+
+    try {
+      const resp = await fetch("/api/init", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({initial_value: initialValue})
+      });
+      const data = await resp.json();
+
+      initialWeights = data.weights || [];
+      const randomize = document.getElementById("randomizeWeights").checked;
+      let viewWeights = initialWeights;
+
+      if (randomize) {
+        viewWeights = randomizeWeightsView(initialWeights, data.initial_value);
+      }
+
+      renderWeightsTable(viewWeights);
+
+      const info = `Initial date: ${data.initial_date} · Initial value: $${fmtMoney(data.initial_value)} · Universe size: ${initialWeights.length} stocks`;
+      document.getElementById("initialInfo").textContent = info;
+      document.getElementById("initialSection").style.display = "block";
+      document.getElementById("btnSim").disabled = false;
+    } catch (err) {
+      console.error(err);
+      alert("Error loading initial weights. Check console.");
+    } finally {
+      document.getElementById("btnInit").disabled = false;
+      document.getElementById("btnInit").textContent = "Load / Refresh Initial Weights";
+    }
+  });
+
+  // Search functionality
+  document.getElementById("searchInput").addEventListener("input", () => {
+    const query = document.getElementById("searchInput").value.trim().toLowerCase();
+    const rows = document.querySelectorAll("#weightsBody tr");
+
+    for (const row of rows) {
+      row.classList.remove("highlight");
+      const ticker = row.children[0].textContent.toLowerCase();
+      const name = row.children[1].textContent.toLowerCase();
+      if (query && (ticker.includes(query) || name.includes(query))) {
+        row.classList.add("highlight");
+      }
+    }
+  });
+
+  // Run Simulation (ML + Momentum + Equal)
+  document.getElementById("btnSim").addEventListener("click", async () => {
+    const initialValue = parseFloat(document.getElementById("initialValue").value || "0");
+    const tc = parseFloat(document.getElementById("transactionCost").value || "0");
+
+    if (initialValue <= 0) {
+      alert("Please enter a valid initial portfolio value.");
+      return;
+    }
+
+    document.getElementById("btnSim").disabled = true;
+    document.getElementById("btnSim").textContent = "Running...";
+
+    clearResults();
+
+    try {
+      const resp = await fetch("/api/simulate", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+          initial_value: initialValue,
+          transaction_cost: tc
+        })
+      });
+      const data = await resp.json();
+
+      // Store strategy outputs
+      simML = data.ml;
+      simMomentum = data.momentum;
+      simEqual = data.equal;
+
+      // --- ML Metrics ---
+      const initVal = data.initial_value;
+      const finalNet = simML.final_net_value;
+      const netRetPct = simML.net_return_pct;
+      const netProfit = simML.net_profit;
+
+      document.getElementById("mInitial").textContent = `$${fmtMoney(initVal)}`;
+      document.getElementById("mNet").textContent = `$${fmtMoney(finalNet)}`;
+      document.getElementById("mNetRet").textContent = `${netRetPct.toFixed(4)} %`;
+      document.getElementById("mNetProfit").textContent = `$${fmtMoney(netProfit)}`;
+
+      const cel = document.getElementById("celebrate");
+      if (netProfit >= 0) {
+        cel.textContent = `You made $${fmtMoney(netProfit)} through our ML risk-aware strategy in the month of June 2025 🎉🚀`;
+      } else {
+        cel.textContent = `Your ML strategy result for June 2025: -$${fmtMoney(Math.abs(netProfit))} 😅`;
+      }
+      cel.style.display = "block";
+
+      // --- Risk vs Return comparison: ML vs Momentum ---
+      const mlRisk = data.ml_risk;
+      const momRisk = data.momentum_risk;
+
+      document.getElementById("mlVol").textContent =
+        mlRisk && mlRisk.volatility_pct != null ? mlRisk.volatility_pct.toFixed(4) + " %" : "N/A";
+      document.getElementById("momVol").textContent =
+        momRisk && momRisk.volatility_pct != null ? momRisk.volatility_pct.toFixed(4) + " %" : "N/A";
+
+      document.getElementById("mlDD").textContent =
+        mlRisk && mlRisk.max_drawdown_pct != null ? mlRisk.max_drawdown_pct.toFixed(4) + " %" : "N/A";
+      document.getElementById("momDD").textContent =
+        momRisk && momRisk.max_drawdown_pct != null ? momRisk.max_drawdown_pct.toFixed(4) + " %" : "N/A";
+
+      document.getElementById("mlRAR").textContent =
+        mlRisk && mlRisk.return_per_risk != null ? mlRisk.return_per_risk.toFixed(2) : "N/A";
+      document.getElementById("momRAR").textContent =
+        momRisk && momRisk.return_per_risk != null ? momRisk.return_per_risk.toFixed(2) : "N/A";
+
+      // Final weights table – ML
+      const finalBody = document.getElementById("finalBody");
+      finalBody.innerHTML = "";
+      (simML.final_weights || []).forEach(w => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${w.ticker}</td>
+          <td>${w.name}</td>
+          <td>${fmtPct(w.weight_pct)}</td>
+          <td>${fmtMoney(w.capital)}</td>
+        `;
+        finalBody.appendChild(tr);
+      });
+
+      document.getElementById("resultsSection").style.display = "block";
+      document.getElementById("btnCompareMomentum").disabled = false;
+      document.getElementById("btnCompareEqual").disabled = false;
+
+    } catch (err) {
+      console.error(err);
+      alert("Error running simulation. Check console.");
+    } finally {
+      document.getElementById("btnSim").disabled = false;
+      document.getElementById("btnSim").textContent = "Run Simulation";
+    }
+  });
+
+  // Compare against Momentum
+  document.getElementById("btnCompareMomentum").addEventListener("click", () => {
+    if (!simMomentum) return;
+
+    const initVal = parseFloat(document.getElementById("initialValue").value || "0");
+    const finalNet = simMomentum.final_net_value;
+    const netRetPct = simMomentum.net_return_pct;
+    const netProfit = simMomentum.net_profit;
+
+    document.getElementById("momInitial").textContent = `$${fmtMoney(initVal)}`;
+    document.getElementById("momNet").textContent = `$${fmtMoney(finalNet)}`;
+    document.getElementById("momNetRet").textContent = `${netRetPct.toFixed(4)} %`;
+    document.getElementById("momNetProfit").textContent = `$${fmtMoney(netProfit)}`;
+
+    const cel = document.getElementById("momCelebrate");
+    if (netProfit >= 0) {
+      cel.textContent = `You would have made $${fmtMoney(netProfit)} if you used a pure momentum strategy in June 2025 📈`;
+    } else {
+      cel.textContent = `A pure momentum strategy would have lost -$${fmtMoney(Math.abs(netProfit))} in June 2025 😅`;
+    }
+    cel.style.display = "block";
+
+    const momBody = document.getElementById("momBody");
+    momBody.innerHTML = "";
+    (simMomentum.final_weights || []).forEach(w => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${w.ticker}</td>
+        <td>${w.name}</td>
+        <td>${fmtPct(w.weight_pct)}</td>
+        <td>${fmtMoney(w.capital)}</td>
+      `;
+      momBody.appendChild(tr);
+    });
+
+    document.getElementById("momentumSection").style.display = "block";
+  });
+
+  // Compare against Equal-Weight
+  document.getElementById("btnCompareEqual").addEventListener("click", () => {
+    if (!simEqual) return;
+
+    const initVal = parseFloat(document.getElementById("initialValue").value || "0");
+    const finalNet = simEqual.final_net_value;
+    const netRetPct = simEqual.net_return_pct;
+    const netProfit = simEqual.net_profit;
+
+    document.getElementById("eqInitial").textContent = `$${fmtMoney(initVal)}`;
+    document.getElementById("eqNet").textContent = `$${fmtMoney(finalNet)}`;
+    document.getElementById("eqNetRet").textContent = `${netRetPct.toFixed(4)} %`;
+    document.getElementById("eqNetProfit").textContent = `$${fmtMoney(netProfit)}`;
+
+    const cel = document.getElementById("eqCelebrate");
+    if (netProfit >= 0) {
+      cel.textContent = `You would have made $${fmtMoney(netProfit)} with a simple equal-weight portfolio in June 2025.`;
+    } else {
+      cel.textContent = `An equal-weight portfolio would have lost -$${fmtMoney(Math.abs(netProfit))} in June 2025.`;
+    }
+    cel.style.display = "block";
+
+    const eqBody = document.getElementById("eqBody");
+    eqBody.innerHTML = "";
+    (simEqual.final_weights || []).forEach(w => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${w.ticker}</td>
+        <td>${w.name}</td>
+        <td>${fmtPct(w.weight_pct)}</td>
+        <td>${fmtMoney(w.capital)}</td>
+      `;
+      eqBody.appendChild(tr);
+    });
+
+    document.getElementById("equalSection").style.display = "block";
+  });
+</script>
+</body>
+</html>
+
